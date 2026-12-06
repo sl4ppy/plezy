@@ -2,9 +2,9 @@
 
 This is a personal fork of [edde746/plezy](https://github.com/edde746/plezy) that adds **Plex server pre-rolls**
 (the short clips Plex plays before a movie, set under *Settings → Extras → Cinema Trailers pre-roll video* on the
-server). Upstream Plezy (2.25.0) does not play them ([edde746/plezy#970](https://github.com/edde746/plezy/issues/970)).
+server). Upstream Plezy (2.26.0, and 3.0.0-beta.5 as of 2026-12-05) does not play them ([edde746/plezy#970](https://github.com/edde746/plezy/issues/970)).
 
-It is upstream **2.25.0** plus the still-open upstream pull request
+It is upstream **2.26.0** plus the still-open upstream pull request
 [edde746/plezy#2483](https://github.com/edde746/plezy/pull/2483) by @torp93, plus a few fork fixes found while
 testing. Everything is on the **`preroll`** branch; `main` tracks upstream unchanged.
 
@@ -45,7 +45,7 @@ The pre-roll is **skipped** when:
 When the pre-roll ends the player goes straight into the movie (no "next in queue" countdown). A pre-roll is not
 reported to the server as a watch (checked in the server's play history after testing).
 
-## What changed (on top of upstream 2.25.0)
+## What changed (on top of upstream 2.26.0)
 
 ```
 dcccb37  fork: pre-roll goes straight into the movie; none on resume
@@ -55,7 +55,7 @@ dcccb37  fork: pre-roll goes straight into the movie; none on resume
 7e98e95  torp93: feat(plex): allow prefixing play queues with cinema extras         (#2483)
          + test stub fix, build script, upstream watch, README header, this file
 ```
-(Hashes as of the 2.25.0 rebase; each upstream sync re-creates them.)
+(Hashes as of the 2.25.0 rebase — the 2.26.0 rebase re-created them; each upstream sync re-creates them.)
 
 | File | Change |
 |---|---|
@@ -74,7 +74,8 @@ dcccb37  fork: pre-roll goes straight into the movie; none on resume
 | Check | Result |
 |---|---|
 | #2483 unit tests (`test/services/play_queue_launcher_test.dart`) | ✅ 12/12 |
-| Full upstream test suite (preroll.2) | ✅ 8151 passed, 7 skipped; 1 failure = `memory_pressure_breadcrumbs_test.dart`, flaky (process-RSS timing) and failing on plain 2.24.0 too |
+| Full upstream test suite (2.26.0-preroll.1) | ✅ 8422 passed, 7 skipped, 0 failures; `flutter analyze lib test`: no issues |
+| Full upstream test suite (2.25.0-preroll.1) | ✅ 8304 passed, 7 skipped; 1 failure = `memory_pressure_breadcrumbs_test.dart`, which fails on plain upstream 2.24.0 and 2.25.0 too (not fork code) |
 | `dart analyze` | ✅ no new issues vs. upstream 2.24.0 (the 49 pre-existing ones are in vendored packages) |
 | Server queue behaviour (`extrasPrefixCount`) | ✅ verified with curl against PMS |
 | Pixel 9 Pro XL: pre-roll before a fresh movie | ✅ |
@@ -112,7 +113,7 @@ Then: sign in, **Settings → Video Playback → Play Pre-Roll Before Movies** o
 
 ## Building it yourself
 
-Versions match upstream CI (`.github/workflows/build.yml`) for 2.24.0 and 2.25.0.
+Versions match upstream CI (`.github/workflows/build.yml`) for 2.24.0, 2.25.0 and 2.26.0.
 
 | Tool | Version | Where (on the build machine) |
 |---|---|---|
@@ -167,7 +168,9 @@ owner's account also watches upstream for releases and is subscribed to #2483.
 
 1. `git fetch upstream --tags`
 2. If #2483 (or an equivalent) has been merged upstream: stop — use the official app.
-3. `git checkout -b preroll-<new> <new-tag>` and `git cherry-pick <old-tag>..preroll` (all fork commits).
+3. `git checkout -b preroll-<new> <new-tag>` and cherry-pick the fork commits on top of the old tag, **first-parent
+   only** (`git log --first-parent --no-merges <old-tag>..preroll`; a plain `<old-tag>..preroll` range also replays the
+   older history kept by the `merge -s ours` in step 6).
    Set a git identity first (`GIT_AUTHOR_*`/`GIT_COMMITTER_*`), or the cherry-pick fails before it starts.
 4. Expect conflicts in `lib/i18n/strings*.g.dart` (generated): take the new tag's version, then
    `dart run slang`. Re-check anything the player code renamed (2.24.0 already renamed one parameter #2483
@@ -207,6 +210,9 @@ Recorded so the next update is quicker.
 | preroll.1: resuming a started movie replayed the pre-roll | no resume check | `d50e4a5`: skip when there is a saved/explicit start position |
 | 2.25.0 sync: `cherry-pick` aborted with "unable to auto-detect email address" | no git identity on the build machine | set `GIT_AUTHOR_*`/`GIT_COMMITTER_*` for the session |
 | 2.25.0 sync: `pubspec.yaml` conflicts in two commits | both fork commits touch `version:`; upstream bumped it | `2.25.0-preroll.1+157` (upstream's build number) |
+| 2.26.0 sync (2026-12-05): watch issue #2 sat open for 4 weeks | the issue/email was missed; nothing else nags | rebased when Chris asked; consider a louder alert |
+| 2.26.0 sync: `play_queue_launcher_test.dart` conflicted in the stub client | upstream added `createdQueues`/`buildFolderUri` where #2483 added `lastExtrasPrefixCount` | kept both; i18n `.g.dart` taken from the tag + `dart run slang`; version `2.26.0-preroll.1+160` |
+| 2.26.0 sync: cherry-pick range | `2.25.0..preroll` also walks the 2.24.0 history kept by `merge -s ours` | pick the **first-parent** fork commits only: `git log --first-parent <old-tag>..preroll`, skipping the merge |
 | `playlist_detail_screen_test.dart` did not compile | its `createPlayQueue` stub lacked the new parameter (the test is newer than the PR's base) | added `extrasPrefixCount` to the stub |
 
 Not done / ruled out:
